@@ -1,34 +1,39 @@
+import asyncio
 from functools import wraps
+from typing import Any, Callable, Union
 
 
-def func_args_preprocessing(func):
+def func_args_preprocessing(func: Callable) -> Callable:
     """Return function that converts list input arguments to comma-separated strings"""
 
     @wraps(func)
-    def input_args(*args, **kwargs):
+    async def async_wrapper(*args, **kwargs):
+        args, kwargs = process_args(*args, **kwargs)
+        return await func(*args, **kwargs)
 
-        # check in **kwargs for lists and booleans
-        for v in kwargs:
-            kwargs[v] = arg_preprocessing(kwargs[v])
-        # check in *args for lists and booleans
-        args = [arg_preprocessing(v) for v in args]
-
+    @wraps(func)
+    def sync_wrapper(*args, **kwargs):
+        args, kwargs = process_args(*args, **kwargs)
         return func(*args, **kwargs)
 
-    return input_args
+    return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
 
 
-def arg_preprocessing(arg_v):
+def process_args(*args: tuple, **kwargs: dict) -> tuple:
+    processed_args = tuple(arg_preprocessing(arg) for arg in args)
+    processed_kwargs = {k: arg_preprocessing(v) for k, v in kwargs.items()}
+    return processed_args, processed_kwargs
+
+
+def arg_preprocessing(value: Any) -> Union[str, Any]:
     """Return the values of an argument after preprocessing"""
-
     # check if arg is list and convert it to comma-separated string
-    if isinstance(arg_v, list):
-        arg_v = ','.join(arg_v)
+    if isinstance(value, list):
+        value = ",".join(map(str, value))
     # check if arg is boolean and convert it to string
-    elif isinstance(arg_v, bool):
-        arg_v = str(arg_v).lower()
-
-    return arg_v
+    elif isinstance(value, bool):
+        value = str(value).lower()
+    return value
 
 
 def get_comma_separated_values(values):
@@ -38,5 +43,4 @@ def get_comma_separated_values(values):
     if not isinstance(values, list) and not isinstance(values, tuple):
         values = [values]
 
-    return ','.join(values)
-
+    return ",".join(values)

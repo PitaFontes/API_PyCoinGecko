@@ -594,7 +594,7 @@ cg.get_indexes_list()
 #### Installation
 Install required packages for testing using:
 ```bash
-pip install pytest responses
+pip install pytest-asyncio aioresponses responses
 ```
 
 #### Usage
